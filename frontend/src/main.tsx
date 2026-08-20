@@ -4,7 +4,7 @@ import "./styles.css";
 
 type Document = { id: number; full_name: string; documentation: string; updated_at: string; job_status: "queued" | "running" | "completed" | "failed" | "idle"; progress: string; job_error: string | null };
 type Repository = { id?: number; github_id: string; full_name: string; default_branch: string; connected: boolean };
-const API_URL = "http://localhost:8000";
+const API_URL = "https://docpilot-v2.onrender.com";
 const PIPELINE_STAGES = ["Fetch repository", "Parse files", "Build knowledge base", "Generate with Gemini", "Publish result"];
 
 function stageIndex(progress: string, status: Document["job_status"]): number {

@@ -113,14 +113,14 @@ def github_login() -> RedirectResponse:
     client_id = os.getenv("GITHUB_CLIENT_ID")
     if not client_id or client_id == "replace-me":
         raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
-    callback_url = f"{os.getenv('BACKEND_URL', 'http://localhost:8000')}/auth/github/callback"
+    callback_url = f"{os.getenv('BACKEND_URL')}/auth/github/callback"
     url = "https://github.com/login/oauth/authorize?" + urlencode({"client_id": client_id, "redirect_uri": callback_url, "scope": "repo,read:user"})
     return RedirectResponse(url)
 
 
 @app.get("/auth/github/callback")
 async def github_callback(code: str) -> RedirectResponse:
-    callback_url = f"{os.getenv('BACKEND_URL', 'http://localhost:8000')}/auth/github/callback"
+    callback_url = f"{os.getenv('BACKEND_URL')}/auth/github/callback"
     async with httpx.AsyncClient(timeout=15) as client:
         token_response = await client.post("https://github.com/login/oauth/access_token", data={"client_id": os.getenv("GITHUB_CLIENT_ID"), "client_secret": os.getenv("GITHUB_CLIENT_SECRET"), "code": code, "redirect_uri": callback_url}, headers={"Accept": "application/json"})
         token_response.raise_for_status()
@@ -137,8 +137,16 @@ async def github_callback(code: str) -> RedirectResponse:
             user.access_token = access_token
         db.commit()
         session = serializer.dumps({"user_id": user.id})
+    is_production = os.getenv("ENVIRONMENT") == "production"
     redirect = RedirectResponse(os.getenv("FRONTEND_URL", "http://localhost:5173"))
-    redirect.set_cookie("docpilot_session", session, httponly=True, samesite="lax", secure=os.getenv("ENVIRONMENT") == "production", max_age=86400 * 30)
+    redirect.set_cookie(
+        "docpilot_session",
+        session,
+        httponly=True,
+        samesite="none" if is_production else "lax",
+        secure=is_production,
+        max_age=86400 * 30,
+    )
     return redirect
 
 
